@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>PERSONEL PRO — Çalışan Ücret & Puantaj Portalı</title>
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --primary: #0f172a;
+      --accent: #d97706;
+      --accent-soft: #fef3c7;
+      --green: #16a34a;
+      --green-soft: #dcfce7;
+      --red: #dc2626;
+      --red-soft: #fee2e2;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 32px; }
+    .container { max-width: 480px; margin: 0 auto; padding: 16px; }
+    .header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #fff;
+      border-radius: 20px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.15);
+    }
+    .header .brand { font-size: 12px; font-weight: 700; letter-spacing: 1.2px; color: #f59e0b; text-transform: uppercase; }
+    .header h1 { font-size: 22px; margin-top: 4px; font-weight: 800; }
+    .header p { font-size: 13px; color: #cbd5e1; margin-top: 4px; }
+    .header-brand-row { display: flex; align-items: center; gap: 14px; }
+    .hdr-logo { width: 48px; height: 48px; border-radius: 12px; flex-shrink: 0; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32); }
+
+    .card {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      border: 1px solid var(--border);
+    }
+    .card-title { font-size: 14px; font-weight: 700; color: var(--primary); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; margin-top: 12px; }
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus { border-color: var(--accent); }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 16px;
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-outline {
+      background: transparent;
+      border: 1.5px solid rgba(255,255,255,0.25);
+      color: #fff;
+      padding: 6px 12px;
+      font-size: 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .hero-balance {
+      background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+      color: #fff;
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 20px rgba(22, 163, 74, 0.2);
+    }
+    .hero-balance .lbl { font-size: 12px; opacity: 0.9; font-weight: 600; }
+    .hero-balance .amt { font-size: 32px; font-weight: 800; margin: 6px 0; letter-spacing: -0.5px; }
+    .hero-balance .sub { font-size: 12px; opacity: 0.92; display: flex; justify-content: space-between; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 8px; margin-top: 8px; }
+
+    .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
+    .row:last-child { border-bottom: none; }
+    .row .k { color: var(--muted); }
+    .row .v { font-weight: 700; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+
+    .badge { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+    .badge-green { background: var(--green-soft); color: var(--green); }
+    .badge-red { background: var(--red-soft); color: var(--red); }
+    .badge-amber { background: var(--accent-soft); color: var(--accent); }
+
+    .error { background: var(--red-soft); color: var(--red); padding: 10px 12px; border-radius: 10px; font-size: 13px; margin-top: 12px; display: none; }
+    .hidden { display: none; }
+    .footer-note { text-align: center; font-size: 11px; color: var(--muted); margin-top: 18px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="header-brand-row">
+        <img src="icon-192.png" alt="Personel Pro Logo" class="hdr-logo" />
+        <div style="flex:1; min-width:0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="brand" id="hdrCompany">MAS PERDE SİSTEMLERİ</span>
+            <button id="btnLogout" class="btn-outline hidden" onclick="logout()">Çıkış</button>
+          </div>
+          <h1>PERSONEL PRO</h1>
+        </div>
+      </div>
+      <p id="hdrSubtitle" style="margin-top:8px;">Çalışan Ücret, Mesai ve Üretim Takip Portalı</p>
+    </div>
+
+    <div id="loginView" class="card">
+      <div class="card-title">Personel Girişi</div>
+      <p style="font-size:13px; color:var(--muted); line-height:1.4;">
+        Yöneticiniz tarafından WhatsApp ile iletilen <strong>Personel Kodu</strong> ve <strong>Kişisel Şifreniz</strong> ile güncel hakedişinizi görüntüleyebilirsiniz.
+      </p>
+
+      <div id="projectSetupBox" class="hidden">
+        <label for="inpProjectId">Firebase Proje ID (İlk Kurulum)</label>
+        <input id="inpProjectId" type="text" placeholder="örn: masperde-personel" />
+      </div>
+
+      <label for="inpCode">Personel Kodu</label>
+      <input id="inpCode" type="text" placeholder="Örn: PR-0001" autocapitalize="characters" />
+
+      <label for="inpPin">Kişisel Portal Şifresi</label>
+      <input id="inpPin" type="password" placeholder="••••••••" autocapitalize="characters" autocomplete="current-password" />
+
+      <label style="display:flex; align-items:center; gap:8px; font-weight:500;">
+        <input id="chkRemember" type="checkbox" style="width:auto;" checked />
+        Bu cihazda beni hatırla (ortak telefonlarda kapatın)
+      </label>
+
+      <div id="loginError" class="error"></div>
+
+      <button id="btnLogin" class="btn" onclick="handleLogin()">Hesabımı Görüntüle</button>
+    </div>
+
+    <div id="dashboardView" class="hidden">
+      <div class="hero-balance">
+        <div class="lbl" id="lblMonth">DÖNEM KALAN ÜCRET BAKİYESİ</div>
+        <div class="amt" id="valRemaining">₺0,00</div>
+        <div class="sub">
+          <span id="subNetTotal">Toplam Net Hakediş: ₺0,00</span>
+          <span id="subPaidTotal">Ödenen: ₺0,00</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span id="empNameTitle">Personel Bilgileri</span>
+          <span class="badge badge-amber" id="empCodeBadge">PR-0000</span>
+        </div>
+        <div class="row"><span class="k">Departman / Şube</span><span class="v" id="empDept">-</span></div>
+        <div class="row"><span class="k">Çalışılan Gün / Devamsızlık</span><span class="v" id="empDays">-</span></div>
+        <div class="row"><span class="k">Kalan Yıllık İzin</span><span class="v" id="empLeave">-</span></div>
+        <div class="row"><span class="k">Maaş Ödeme Günü</span><span class="v" id="empPayDay">-</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Hakediş & Kazanç Dökümü</div>
+        <div class="row hidden" id="rowCarry"><span class="k" id="lblCarry">Önceki Aydan Devir</span><span class="v" id="valCarry">₺0,00</span></div>
+        <div class="row"><span class="k">Temel Maaş</span><span class="v" id="valBase">₺0,00</span></div>
+        <div class="row"><span class="k" id="lblWeekdayOt">Hafta İçi Fazla Mesai</span><span class="v pos" id="valWeekdayOt">+₺0,00</span></div>
+        <div class="row"><span class="k" id="lblHolidayOt">Pazar / Tatil Mesaisi</span><span class="v pos" id="valHolidayOt">+₺0,00</span></div>
+        <div class="row"><span class="k">Net Perde Üretim Primi</span><span class="v pos" id="valProdBonus">+₺0,00</span></div>
+        <div class="row"><span class="k">Yemek & Yol Yardımı</span><span class="v pos" id="valAllowance">+₺0,00</span></div>
+        <div class="row hidden" id="rowBonus"><span class="k">Ek Prim / İkramiye</span><span class="v pos" id="valBonus">+₺0,00</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Kesintiler & Avans Mahsubu</div>
+        <div class="row"><span class="k">Devamsızlık & Geç Kalma</span><span class="v neg" id="valAbsenceDed">-₺0,00</span></div>
+        <div class="row"><span class="k">Hatalı Üretim / Fire (Primden)</span><span class="v neg" id="valFaultyDed">-₺0,00</span></div>
+        <div class="row hidden" id="rowDeduction"><span class="k">Diğer Kesintiler</span><span class="v neg" id="valDeduction">-₺0,00</span></div>
+        <div class="row"><span class="k">Ay İçi Alınan Avanslar</span><span class="v neg" id="valAdvances">-₺0,00</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Üretim & Prim Kayıtları</div>
+        <div id="productionList"><p style="font-size:13px; color:var(--muted);">Kayıt bulunmuyor.</p></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Alınan Avanslar & Ödemeler</div>
+        <div id="advancePaymentList"><p style="font-size:13px; color:var(--muted);">Kayıt bulunmuyor.</p></div>
+      </div>
+
+      <div class="card" id="requestCard">
+        <div class="card-title">İzin / Avans Talebi</div>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:6px;">Talebiniz WhatsApp üzerinden doğrudan yöneticinize iletilir.</p>
+        <label for="reqType">Talep Türü</label>
+        <select id="reqType" style="width:100%; padding:12px 14px; border-radius:12px; border:1.5px solid var(--border); font-size:16px; background:#fff;">
+          <option value="Avans Talebi">Avans Talebi</option>
+          <option value="Yıllık İzin">Yıllık İzin</option>
+          <option value="Mazeret İzni">Mazeret İzni</option>
+        </select>
+        <label for="reqAmount">Tutar (TL) veya Gün Sayısı</label>
+        <input id="reqAmount" type="text" inputmode="decimal" />
+        <label for="reqNote">Açıklama (opsiyonel)</label>
+        <input id="reqNote" type="text" />
+        <button class="btn" onclick="submitPortalRequest()">WhatsApp ile Yöneticiye Gönder</button>
+        <div id="reqStatus" style="font-size:12px; color:var(--muted); margin-top:8px;"></div>
+      </div>
+
+      <div class="footer-note" id="lblUpdatedAt">Son Güncelleme: -</div>
+    </div>
+  </div>
+
+  <script>
+    // Firebase Proje ID'nizi buraya yazabilirsiniz. Boş bırakırsanız uygulamanın gönderdiği
+    // portal linkindeki ?pid= parametresinden otomatik alınır.
+    const DEFAULT_FIREBASE_PROJECT_ID = "masperde-personel-6071d";
+
+    let currentData = null;
+
+    const fmt = (n) => new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(Number(n || 0));
+
+    // Sunucudan gelen metinleri HTML'e güvenle yazmak için (kod enjeksiyonunu önler)
+    function esc(v) {
+      return String(v == null ? "" : v)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    // Uygulamayla aynı biçim: büyük harf, tire/boşluk yok
+    function normalizePin(p) { return String(p || "").toUpperCase().replace(/[-\s]/g, "").trim(); }
+
+    async function sha256Hex(text) {
+      const data = new TextEncoder().encode(text);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function getActiveProjectId() {
+      const urlParam = new URLSearchParams(window.location.search).get("pid");
+      if (urlParam && /^[a-z0-9-]{4,40}$/i.test(urlParam.trim())) {
+        localStorage.setItem("pp_project_id", urlParam.trim());
+        return urlParam.trim();
+      }
+      return DEFAULT_FIREBASE_PROJECT_ID || localStorage.getItem("pp_project_id") || document.getElementById("inpProjectId").value.trim();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      // Eski sürümlerin düz metin sakladığı şifreyi temizle
+      localStorage.removeItem("pp_pin");
+      const pid = getActiveProjectId();
+      if (!pid) document.getElementById("projectSetupBox").classList.remove("hidden");
+      const savedDoc = localStorage.getItem("pp_doc");
+      if (savedDoc && pid) {
+        document.getElementById("inpCode").value = localStorage.getItem("pp_code") || "";
+        fetchAccount(pid, savedDoc, true);
+      }
+    });
+
+    function showError(msg) {
+      const errBox = document.getElementById("loginError");
+      errBox.textContent = msg;
+      errBox.style.display = "block";
+    }
+
+    async function handleLogin() {
+      document.getElementById("loginError").style.display = "none";
+      const pid = getActiveProjectId();
+      const code = document.getElementById("inpCode").value.trim().toUpperCase();
+      const pin = normalizePin(document.getElementById("inpPin").value);
+
+      if (!pid) return showError("Lütfen Firebase Proje ID bilgisini giriniz.");
+      if (!code || !pin) return showError("Lütfen Personel Kodu ve Şifrenizi giriniz.");
+
+      localStorage.setItem("pp_project_id", pid);
+      const docId = await sha256Hex(`${code}:${pin}`);
+      fetchAccount(pid, docId, false, code);
+    }
+
+    async function fetchAccount(pid, docId, isAuto, code) {
+      const btn = document.getElementById("btnLogin");
+      btn.disabled = true;
+      btn.textContent = "Sorgulanıyor...";
+      try {
+        const endpoint = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(pid)}/databases/(default)/documents/portal_accounts/${encodeURIComponent(docId)}`;
+        const res = await fetch(endpoint, { cache: "no-store" });
+        if (!res.ok) {
+          throw new Error(res.status === 404
+            ? "Personel kodu veya şifre hatalı ya da henüz veri eşitlenmemiş."
+            : `Sunucu hatası (${res.status})`);
+        }
+        const doc = await res.json();
+        const rawPayload = doc.fields && doc.fields.payload && doc.fields.payload.stringValue;
+        if (!rawPayload) throw new Error("Kayıt verisi okunamadı.");
+        const data = JSON.parse(rawPayload);
+
+        if (document.getElementById("chkRemember").checked || isAuto) {
+          localStorage.setItem("pp_doc", docId);
+          localStorage.setItem("pp_code", data.code || code || "");
+        }
+        document.getElementById("inpPin").value = "";
+        renderDashboard(data);
+      } catch (e) {
+        if (isAuto) {
+          localStorage.removeItem("pp_doc");
+          if (String(e.message).includes("hatalı")) {
+            showError("Şifreniz değiştirilmiş olabilir. Lütfen yöneticinizden gelen yeni şifreyle giriş yapın.");
+          }
+        } else {
+          showError(e.message || "Bağlantı hatası oluştu.");
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Hesabımı Görüntüle";
+      }
+    }
+
+    function setText(id, v) { document.getElementById(id).textContent = v; }
+    function toggleRow(id, show) { document.getElementById(id).classList.toggle("hidden", !show); }
+
+    function renderDashboard(d) {
+      currentData = d;
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("dashboardView").classList.remove("hidden");
+      document.getElementById("btnLogout").classList.remove("hidden");
+
+      const month = d.monthLabel || d.yearMonth || "";
+      setText("hdrCompany", d.companyName || "MAS PERDE SİSTEMLERİ");
+      setText("hdrSubtitle", `${month} Dönemi Güncel Hesap Özeti`);
+
+      const remaining = Number(d.remainingBalance || 0);
+      setText("lblMonth", remaining < 0 ? `${month.toLocaleUpperCase("tr-TR")} BORÇ BAKİYENİZ` : `${month.toLocaleUpperCase("tr-TR")} KALAN ÜCRET BAKİYESİ`);
+      setText("valRemaining", fmt(remaining));
+      setText("subNetTotal", `Net Hakediş: ${fmt(d.netPayable)}`);
+      setText("subPaidTotal", `Ödenen: ${fmt(d.totalPaid)}`);
+
+      setText("empNameTitle", d.fullName || "-");
+      setText("empCodeBadge", d.code || "-");
+      setText("empDept", `${d.department || "-"} / ${d.branch || "-"}`);
+      setText("empDays", `${d.workedDays} gün çalışıldı (${d.unpaidAbsenceDays} devamsızlık)`);
+      setText("empLeave", `${d.remainingAnnualLeave} gün`);
+      setText("empPayDay", `Her ayın ${d.paymentDay}'i`);
+
+      const carry = Number(d.carryOverBalance || 0);
+      toggleRow("rowCarry", Math.abs(carry) > 0.009);
+      setText("lblCarry", carry >= 0 ? "Önceki Aydan Devir (Alacak)" : "Önceki Aydan Devir (Borç)");
+      setText("valCarry", fmt(carry));
+      document.getElementById("valCarry").className = "v " + (carry >= 0 ? "pos" : "neg");
+
+      setText("valBase", fmt(d.basePay));
+      setText("lblWeekdayOt", `Hafta İçi Mesai (${d.weekdayOvertimeHours} saat)`);
+      setText("valWeekdayOt", `+${fmt(d.weekdayOvertimePay)}`);
+      setText("lblHolidayOt", `Pazar / Tatil Mesaisi (${d.holidayOvertimeHours} saat)`);
+      setText("valHolidayOt", `+${fmt(d.holidayOvertimePay)}`);
+      setText("valProdBonus", `+${fmt(d.netProductionBonus)}`);
+      setText("valAllowance", `+${fmt(d.allowancePay)}`);
+      toggleRow("rowBonus", Number(d.totalBonuses || 0) > 0.009);
+      setText("valBonus", `+${fmt(d.totalBonuses)}`);
+
+      setText("valAbsenceDed", `-${fmt((d.absenceDeduction || 0) + (d.lateDeduction || 0))}`);
+      setText("valFaultyDed", `-${fmt(d.faultyProductionDeduction)}`);
+      toggleRow("rowDeduction", Number(d.totalDeductions || 0) > 0.009);
+      setText("valDeduction", `-${fmt(d.totalDeductions)}`);
+      setText("valAdvances", `-${fmt(d.totalAdvances)}`);
+
+      const prodContainer = document.getElementById("productionList");
+      if (d.productions && d.productions.length > 0) {
+        prodContainer.innerHTML = d.productions.map(p => `
+          <div class="row">
+            <div>
+              <div style="font-weight:600;">${esc(p.category)} (${esc(p.stage)})</div>
+              <div style="font-size:12px; color:var(--muted);">${esc(p.date)} • ${esc(p.quantity)} ${esc(p.unit)} × ${esc(fmt(p.rate))}</div>
+            </div>
+            <span class="badge ${p.isFaulty ? "badge-red" : "badge-green"}">${p.isFaulty ? "-" : "+"}${esc(fmt(p.total))}</span>
+          </div>`).join("");
+      } else {
+        prodContainer.innerHTML = `<p style="font-size:13px; color:var(--muted);">Bu dönem üretim kaydı bulunmuyor.</p>`;
+      }
+
+      const apContainer = document.getElementById("advancePaymentList");
+      const items = [];
+      (d.advances || []).forEach(a => items.push({ date: a.date, title: `Avans (${a.method})`, note: a.note, amount: `-${fmt(a.amount)}`, cls: "badge-red" }));
+      (d.payments || []).forEach(p => items.push({ date: p.date, title: `Maaş Ödemesi (${p.method})`, note: p.note, amount: `+${fmt(p.amount)}`, cls: "badge-green" }));
+      (d.adjustments || []).forEach(a => items.push({ date: a.date, title: a.title, note: a.isBonus ? "Ek prim" : "Kesinti", amount: `${a.isBonus ? "+" : "-"}${fmt(a.amount)}`, cls: a.isBonus ? "badge-green" : "badge-red" }));
+      items.sort((x, y) => String(y.date).localeCompare(String(x.date)));
+
+      if (items.length > 0) {
+        apContainer.innerHTML = items.map(it => `
+          <div class="row">
+            <div>
+              <div style="font-weight:600;">${esc(it.title)}</div>
+              <div style="font-size:12px; color:var(--muted);">${esc(it.date)}${it.note ? " • " + esc(it.note) : ""}</div>
+            </div>
+            <span class="badge ${it.cls}">${esc(it.amount)}</span>
+          </div>`).join("");
+      } else {
+        apContainer.innerHTML = `<p style="font-size:13px; color:var(--muted);">Bu dönem avans veya ödeme kaydı bulunmuyor.</p>`;
+      }
+
+      setText("lblUpdatedAt", `Son Güncelleme: ${d.updatedAt || "-"}`);
+    }
+
+    function submitPortalRequest() {
+      const st = document.getElementById("reqStatus");
+      const t = document.getElementById("reqType").value;
+      const a = document.getElementById("reqAmount").value.trim();
+      const n = document.getElementById("reqNote").value.trim();
+      if (!a) { st.textContent = "Lütfen tutar veya gün sayısı girin."; return; }
+      if (!currentData) { st.textContent = "Önce giriş yapın."; return; }
+
+      let phone = String(currentData.companyPhone || "").replace(/\D/g, "");
+      if (phone.startsWith("0")) phone = "9" + phone;
+      else if (phone && !phone.startsWith("90")) phone = "90" + phone;
+      if (!/^90\d{10}$/.test(phone)) {
+        st.textContent = "Yöneticinin WhatsApp numarası tanımlı değil. Lütfen talebinizi yöneticinize doğrudan iletin.";
+        return;
+      }
+      const msg = `*${t}* — ${currentData.fullName} (${currentData.code})\nTutar/Gün: ${a}` + (n ? `\nAçıklama: ${n}` : "");
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank");
+      st.textContent = "WhatsApp açıldı. Mesajı gönderdiğinizde talebiniz yöneticinize ulaşır.";
+      document.getElementById("reqAmount").value = "";
+      document.getElementById("reqNote").value = "";
+    }
+
+    function logout() {
+      localStorage.removeItem("pp_doc");
+      localStorage.removeItem("pp_code");
+      localStorage.removeItem("pp_pin");
+      currentData = null;
+      document.getElementById("dashboardView").classList.add("hidden");
+      document.getElementById("btnLogout").classList.add("hidden");
+      document.getElementById("loginView").classList.remove("hidden");
+    }
+  </script>
+</body>
+</html>
