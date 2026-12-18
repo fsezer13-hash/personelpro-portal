@@ -169,6 +169,16 @@
         </div>
       </div>
 
+      <div class="card" id="checkCard">
+        <div class="card-title">Mesai Giriş / Çıkış</div>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:8px;">Saat, Firebase sunucusundan otomatik alınır. Konum izni verirseniz konumunuz da eklenir.</p>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" style="margin-top:0; background:var(--green);" onclick="sendCheck('checkin')">İşe Geldim</button>
+          <button class="btn" style="margin-top:0; background:#475569;" onclick="sendCheck('checkout')">Çıkıyorum</button>
+        </div>
+        <div id="checkStatus" style="font-size:13px; margin-top:8px; color:var(--muted);"></div>
+      </div>
+
       <div class="card">
         <div class="card-title">
           <span id="empNameTitle">Personel Bilgileri</span>
@@ -209,9 +219,14 @@
         <div id="advancePaymentList"><p style="font-size:13px; color:var(--muted);">Kayıt bulunmuyor.</p></div>
       </div>
 
+      <div class="card">
+        <div class="card-title">Bu Ayki İzin, Rapor ve Devamsızlıklarım</div>
+        <div id="leaveList"><p style="font-size:13px; color:var(--muted);">Kayıt bulunmuyor.</p></div>
+      </div>
+
       <div class="card" id="requestCard">
         <div class="card-title">İzin / Avans Talebi</div>
-        <p style="font-size:12px; color:var(--muted); margin-bottom:6px;">Talebiniz WhatsApp üzerinden doğrudan yöneticinize iletilir.</p>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:6px;">Talebiniz doğrudan yöneticinizin uygulamasına düşer; sonucu aşağıda görürsünüz.</p>
         <label for="reqType">Talep Türü</label>
         <select id="reqType" style="width:100%; padding:12px 14px; border-radius:12px; border:1.5px solid var(--border); font-size:16px; background:#fff;">
           <option value="Avans Talebi">Avans Talebi</option>
@@ -222,8 +237,10 @@
         <input id="reqAmount" type="text" inputmode="decimal" />
         <label for="reqNote">Açıklama (opsiyonel)</label>
         <input id="reqNote" type="text" />
-        <button class="btn" onclick="submitPortalRequest()">WhatsApp ile Yöneticiye Gönder</button>
+        <button class="btn" id="btnReq" onclick="submitPortalRequest()">Talebi Gönder</button>
         <div id="reqStatus" style="font-size:12px; color:var(--muted); margin-top:8px;"></div>
+        <div id="reqList" style="margin-top:10px;"></div>
+        <p style="font-size:11px; color:var(--muted); margin-top:8px;">Acil durumlarda <a href="#" onclick="sendWhatsApp();return false;">WhatsApp ile de yazabilirsiniz</a>.</p>
       </div>
 
       <div class="footer-note" id="lblUpdatedAt">Son Güncelleme: -</div>
@@ -236,6 +253,9 @@
     const DEFAULT_FIREBASE_PROJECT_ID = "masperde-personel-6071d";
 
     let currentData = null;
+    let currentDocId = null;
+    let currentPid = null;
+    const wantsCheckin = new URLSearchParams(window.location.search).get("giris") === "1";
 
     const fmt = (n) => new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(Number(n || 0));
 
@@ -318,7 +338,14 @@
           localStorage.setItem("pp_code", data.code || code || "");
         }
         document.getElementById("inpPin").value = "";
+        currentDocId = docId;
+        currentPid = pid;
         renderDashboard(data);
+        if (wantsCheckin) {
+          const c = document.getElementById("checkCard");
+          c.style.border = "2px solid var(--green)";
+          c.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
       } catch (e) {
         if (isAuto) {
           localStorage.removeItem("pp_doc");
@@ -416,29 +443,105 @@
         apContainer.innerHTML = `<p style="font-size:13px; color:var(--muted);">Bu dönem avans veya ödeme kaydı bulunmuyor.</p>`;
       }
 
+      // İzin / rapor / devamsızlık listesi
+      const leaveBox = document.getElementById("leaveList");
+      const off = (d.attendance || []).filter(a => !["PRESENT", "LATE"].includes(a.status));
+      if (off.length > 0) {
+        leaveBox.innerHTML = off.map(a => `
+          <div class="row"><span class="k">${esc(a.date)}</span>
+          <span class="badge ${a.status === "UNPAID_ABSENCE" ? "badge-red" : "badge-amber"}">${esc(a.label)}</span></div>`).join("");
+      } else {
+        leaveBox.innerHTML = `<p style="font-size:13px; color:var(--muted);">Bu ay izin, rapor veya devamsızlık kaydınız yok.</p>`;
+      }
+
+      // Talepler ve sonuçları
+      const reqBox = document.getElementById("reqList");
+      const reqs = d.requests || [];
+      reqBox.innerHTML = reqs.length === 0 ? "" : `<div style="font-size:12px; font-weight:700; margin-bottom:4px;">Taleplerim</div>` +
+        reqs.map(r => `
+          <div class="row"><div><div style="font-weight:600;">${esc(r.type)}: ${esc(r.amount)}</div>
+          <div style="font-size:12px; color:var(--muted);">${esc(r.createdAt)}</div></div>
+          <span class="badge ${r.status === "Onaylandı" ? "badge-green" : r.status === "Reddedildi" ? "badge-red" : "badge-amber"}">${esc(r.status)}</span></div>`).join("");
+
       setText("lblUpdatedAt", `Son Güncelleme: ${d.updatedAt || "-"}`);
     }
 
-    function submitPortalRequest() {
+    // Firebase'e sunucu saatiyle olay yazar (giriş/çıkış veya talep)
+    async function writeEvent(fields) {
+      if (!currentDocId || !currentPid) throw new Error("Önce giriş yapın.");
+      const rand = Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b => b.toString(16).padStart(2, "0")).join("");
+      const name = `projects/${currentPid}/databases/(default)/documents/portal_accounts/${currentDocId}/events/${rand}`;
+      const body = { writes: [{
+        update: { name, fields },
+        updateTransforms: [{ fieldPath: "ts", setToServerValue: "REQUEST_TIME" }],
+        currentDocument: { exists: false }
+      }] };
+      const res = await fetch(`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(currentPid)}/databases/(default)/documents:commit`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+      });
+      if (!res.ok) throw new Error(`Gönderilemedi (${res.status}). Lütfen tekrar deneyin.`);
+    }
+
+    function getPosition() {
+      return new Promise(resolve => {
+        if (!navigator.geolocation) return resolve(null);
+        navigator.geolocation.getCurrentPosition(p => resolve(p.coords), () => resolve(null), { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
+      });
+    }
+
+    async function sendCheck(type) {
+      const st = document.getElementById("checkStatus");
+      st.style.color = "var(--muted)";
+      st.textContent = "Konum alınıyor ve gönderiliyor...";
+      try {
+        const pos = await getPosition();
+        const fields = { type: { stringValue: type } };
+        if (pos) { fields.lat = { doubleValue: pos.latitude }; fields.lng = { doubleValue: pos.longitude }; }
+        await writeEvent(fields);
+        const now = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+        st.style.color = "var(--green)";
+        st.textContent = (type === "checkin" ? "✔ Giriş kaydınız alındı (" : "✔ Çıkış kaydınız alındı (") + now + ")" + (pos ? " — konumlu." : " — konumsuz.");
+      } catch (e) {
+        st.style.color = "var(--red)";
+        st.textContent = e.message;
+      }
+    }
+
+    async function submitPortalRequest() {
       const st = document.getElementById("reqStatus");
       const t = document.getElementById("reqType").value;
-      const a = document.getElementById("reqAmount").value.trim();
-      const n = document.getElementById("reqNote").value.trim();
+      const a = document.getElementById("reqAmount").value.trim().slice(0, 20);
+      const n = document.getElementById("reqNote").value.trim().slice(0, 300);
       if (!a) { st.textContent = "Lütfen tutar veya gün sayısı girin."; return; }
-      if (!currentData) { st.textContent = "Önce giriş yapın."; return; }
+      const btn = document.getElementById("btnReq");
+      btn.disabled = true;
+      try {
+        const fields = { type: { stringValue: "request" }, reqType: { stringValue: t }, amount: { stringValue: a } };
+        if (n) fields.note = { stringValue: n };
+        await writeEvent(fields);
+        st.style.color = "var(--green)";
+        st.textContent = "✔ Talebiniz yöneticinize iletildi. Sonucu bir sonraki güncellemede burada görürsünüz.";
+        document.getElementById("reqAmount").value = "";
+        document.getElementById("reqNote").value = "";
+      } catch (e) {
+        st.style.color = "var(--red)";
+        st.textContent = e.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
 
+    function sendWhatsApp() {
+      if (!currentData) return;
       let phone = String(currentData.companyPhone || "").replace(/\D/g, "");
       if (phone.startsWith("0")) phone = "9" + phone;
       else if (phone && !phone.startsWith("90")) phone = "90" + phone;
-      if (!/^90\d{10}$/.test(phone)) {
-        st.textContent = "Yöneticinin WhatsApp numarası tanımlı değil. Lütfen talebinizi yöneticinize doğrudan iletin.";
-        return;
-      }
-      const msg = `*${t}* — ${currentData.fullName} (${currentData.code})\nTutar/Gün: ${a}` + (n ? `\nAçıklama: ${n}` : "");
+      if (!/^90\d{10}$/.test(phone)) { alert("Yöneticinin WhatsApp numarası tanımlı değil."); return; }
+      const t = document.getElementById("reqType").value;
+      const a = document.getElementById("reqAmount").value.trim();
+      const n = document.getElementById("reqNote").value.trim();
+      const msg = `*${t}* — ${currentData.fullName} (${currentData.code})` + (a ? `\nTutar/Gün: ${a}` : "") + (n ? `\nAçıklama: ${n}` : "");
       window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank");
-      st.textContent = "WhatsApp açıldı. Mesajı gönderdiğinizde talebiniz yöneticinize ulaşır.";
-      document.getElementById("reqAmount").value = "";
-      document.getElementById("reqNote").value = "";
     }
 
     function logout() {
@@ -446,6 +549,7 @@
       localStorage.removeItem("pp_code");
       localStorage.removeItem("pp_pin");
       currentData = null;
+      currentDocId = null;
       document.getElementById("dashboardView").classList.add("hidden");
       document.getElementById("btnLogout").classList.add("hidden");
       document.getElementById("loginView").classList.remove("hidden");
